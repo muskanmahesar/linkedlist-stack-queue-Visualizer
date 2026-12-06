@@ -30,8 +30,3 @@ No installation needed.
 ## Built with
 
 HTML, CSS and JavaScript in a single file.
-
-
-## Live demo
-
-https://username.github.io/repo-name/
