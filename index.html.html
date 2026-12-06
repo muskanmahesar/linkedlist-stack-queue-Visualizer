@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Line things up: linked list, stack & queue visualizer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#efefef;--card:#fff;--ink:#161616;--shade:#c8c8c8;--mark:#161616;--on:#fff;--soft:#767676;--bad:#a6342b;--code:#161616;--codeink:#f2f2f2;--head:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;--mono:"Space Mono",ui-monospace,Menlo,monospace;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#121212;--card:#1d1d1d;--ink:#ededed;--shade:#3a3a3a;--mark:#ededed;--on:#121212;--soft:#9a9a9a;--bad:#ff8a80;--code:#262626;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#121212;--card:#1d1d1d;--ink:#ededed;--shade:#3a3a3a;--mark:#ededed;--on:#121212;--soft:#9a9a9a;--bad:#ff8a80;--code:#262626;color-scheme:dark}
+*{box-sizing:border-box}
+::selection{background:var(--ink);color:var(--paper)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--mono);line-height:1.5;background-image:radial-gradient(var(--shade) 1.2px,transparent 1.6px);background-size:22px 22px;background-attachment:fixed}
+main{max-width:1020px;margin:0 auto;padding:30px 16px 60px}
+h1{font:800 clamp(3rem,11vw,6.4rem)/.88 var(--head);letter-spacing:-.04em;margin:0 0 14px;text-shadow:5px 4px 0 var(--shade);text-wrap:balance}
+.lede{max-width:50ch;margin:0 0 26px;font-size:.92rem}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.tabs button{all:unset;cursor:pointer;padding:9px 18px;font:800 1.15rem var(--head);border:3px solid var(--ink);border-radius:999px;background:var(--card);transition:transform .15s,box-shadow .15s,background .15s}
+.tabs button:hover{transform:translateY(-2px)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);box-shadow:5px 5px 0 var(--shade)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.board{background:var(--card);border:3px solid var(--ink);border-radius:18px;box-shadow:9px 9px 0 var(--shade);padding:20px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.controls input{width:104px;padding:10px 12px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);font:700 1.1rem var(--mono)}
+.controls button{padding:9px 16px;border:3px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;font:800 1.05rem var(--head);cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s,background .1s}
+.controls button:hover{background:var(--ink);color:var(--paper)}
+.controls button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.controls button:disabled{opacity:.45;cursor:wait}
+.controls .clear{margin-left:auto;border-style:dashed;box-shadow:none}
+.status{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;min-height:3em;font-size:.9rem;padding:9px 14px;border-left:6px solid var(--ink);border-radius:0 10px 10px 0;background:var(--paper);transition:color .2s,border-color .2s}
+.status::before{content:"";flex:none;width:10px;height:10px;margin-top:.5em;border-radius:50%;background:var(--ink)}
+.status.bad{border-color:var(--bad);color:var(--bad)}
+.status.bad::before{background:var(--bad)}
+.stage{overflow-x:auto;padding:48px 16px 26px;min-height:300px;display:flex;margin-top:16px;background:var(--paper);border:2px dashed var(--soft);border-radius:16px;scrollbar-width:thin;scrollbar-color:var(--soft) transparent}
+.row{display:flex;align-items:center;margin:auto;min-width:max-content}
+.inner{display:flex;align-items:center}
+.empty{color:var(--soft);font:700 1.2rem var(--head);padding:0 20px}
+.flag{position:absolute;padding:1px 9px;background:var(--ink);color:var(--paper);font:700 .75rem var(--mono);border-radius:6px 6px 6px 0;white-space:nowrap}
+.hit{background:var(--mark)!important;color:var(--on)}
+.hit small{color:var(--on)!important;opacity:.75}
+.node,.ticket{position:relative;background:var(--card);border:3px solid var(--ink);border-radius:12px;box-shadow:5px 5px 0 var(--shade);text-align:center;flex:none;transition:transform .15s,box-shadow .15s,background .15s}
+.node:hover,.ticket:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--shade)}
+.node{width:116px;padding:10px 6px}
+.node b,.ticket b{display:block;font:800 1.9rem/1.1 var(--head)}
+.node small,.ticket small{display:block;font-size:.7rem;color:var(--soft)}
+.node .flag{top:-30px;left:-3px}.node .flag.t{left:auto;right:-3px;border-radius:6px 6px 0 6px}
+.ptr{flex:none;width:40px;height:3px;background:var(--ink);position:relative;margin:0 6px}
+.ptr::after,.ptr2 .r::after{content:"";position:absolute;right:-2px;top:-6px;border-left:11px solid var(--ink);border-top:7.5px solid transparent;border-bottom:7.5px solid transparent}
+.ptr2{flex:none;width:46px;margin:0 4px;display:flex;flex-direction:column;gap:16px}
+.ptr2 i{display:block;height:3px;background:var(--ink);position:relative}
+.ptr2 i.x{background:transparent}
+.ptr2 .r::after{top:-6px}
+.ptr2 .l::before{content:"";position:absolute;left:-2px;top:-6px;border-right:11px solid var(--ink);border-top:7.5px solid transparent;border-bottom:7.5px solid transparent}
+.nul{flex:none;border:3px dashed var(--soft);color:var(--soft);padding:8px 12px;border-radius:10px;font-weight:700}
+.loopwrap{position:relative;padding-bottom:56px}
+.loop{position:absolute;left:58px;right:58px;bottom:30px;height:26px;border:3px solid var(--ink);border-top:0;border-radius:0 0 16px 16px}
+.loop.self{left:38px;right:38px}
+.loop::before{content:"";position:absolute;left:-11px;top:-3px;border-bottom:12px solid var(--ink);border-left:8px solid transparent;border-right:8px solid transparent}
+.loopl{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--soft);white-space:nowrap}
+.well{position:relative;width:230px;height:410px;border:3px solid var(--ink);border-top:0;border-radius:0 0 22px 22px;box-shadow:5px 5px 0 var(--shade);padding:12px 14px;display:flex;flex-direction:column;background:var(--card);margin:0 auto}
+.plate{position:relative;flex:none;height:38px;margin-bottom:4px;border:3px solid var(--ink);border-radius:50%/60%;background:var(--card);box-shadow:0 4px 0 var(--shade);display:flex;align-items:center;justify-content:center;font:800 1.2rem var(--head)}
+.plate .flag{left:calc(100% + 18px);top:6px}
+.spring{flex:1;min-height:34px;width:56%;margin:6px auto 0;background:repeating-linear-gradient(180deg,var(--ink) 0 4px,transparent 4px 11px);border-radius:3px}
+.ticket{width:92px;height:96px;padding-top:14px;border-radius:6px;margin-right:12px}
+.ticket::before,.ticket::after{content:"";position:absolute;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
+.ticket::before{top:-11px;clip-path:inset(50% 0 0 0)}.ticket::after{bottom:-11px;clip-path:inset(0 0 50% 0)}
+.ticket .flag{top:-30px;left:50%;transform:translateX(-50%)}
+.window{flex:none;width:130px;height:130px;margin-right:22px;border:3px solid var(--ink);border-radius:14px;background:var(--mark);color:var(--on);text-align:center;padding-top:14px;box-shadow:5px 5px 0 var(--shade)}
+.window b{display:block;font:800 3rem/1 var(--head)}
+.window small{font-size:.72rem}
+.in{animation:in .5s cubic-bezier(.2,1.2,.3,1)}
+.out{animation:out .4s ease-in forwards}
+.k-stack .in{animation-name:drop}.k-stack .out{animation-name:lift}
+.k-queue .in{animation-name:enter}.k-queue .out{animation-name:exit}
+@keyframes in{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes out{to{transform:scale(.4) rotate(8deg);opacity:0}}
+@keyframes drop{from{transform:translateY(-120px);opacity:0}to{transform:none;opacity:1}}
+@keyframes lift{to{transform:translateY(-120px);opacity:0}}
+@keyframes enter{from{transform:translateX(160px);opacity:0}to{transform:none;opacity:1}}
+@keyframes exit{to{transform:translateX(-140px);opacity:0}}
+.info{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:10px}
+.code{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px 16px;font-size:.82rem;white-space:pre-wrap;min-height:110px}
+.code h2,.cost h2{font:800 1.1rem var(--head);margin:0 0 6px}
+.cost{border:3px solid var(--ink);border-radius:12px;padding:12px 16px;font-size:.82rem}
+.cost div{display:flex;justify-content:space-between;padding:2px 0}
+.cost .on{background:var(--ink);color:var(--paper);font-weight:700;margin:0 -8px;padding:2px 8px;border-radius:4px}
+.how{font-size:.82rem;color:var(--soft);margin:6px 0 0}
+.foot{text-align:center;color:var(--soft);font-size:.78rem;margin:24px 0 0}
+@media (max-width:660px){main{padding-top:22px}.board{padding:14px;box-shadow:6px 6px 0 var(--shade)}.tabs{gap:8px}.tabs button{flex:1 1 auto;text-align:center;padding:8px 10px;font-size:1rem}.controls input{width:100%}.stage{padding:44px 10px 22px}.info{grid-template-columns:1fr}.controls .clear{margin-left:0}.plate .flag{left:auto;right:-8px;top:-24px}}
+@media (prefers-reduced-motion:reduce){.in,.out{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Line things<br>up.</h1>
+<p class="lede">Singly, doubly and circular linked lists, a spring-loaded stack and a ticket queue. Add, remove and search to see how each one works.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<section class="board">
+<div class="controls" id="controls"></div>
+<div class="status" id="msg" role="status" aria-live="polite">Ready. Add a value to begin.</div>
+<div class="stage" id="stage"></div>
+<p class="how" id="how"></p>
+<div class="info"><div class="code" id="code"></div><div class="cost" id="cost"></div></div>
+</section>
+<p class="foot">Tip: values are plain text, so letters work too. Press Enter to run the first button.</p>
+</main>
+<script>
+const used=new Set();
+const mk=v=>{let a;do{a='0x'+(16+Math.floor(Math.random()*239)).toString(16).toUpperCase()}while(used.has(a));used.add(a);return{v,a}};
+const S={singly:['7','12','3'].map(mk),doubly:['5','8','2'].map(mk),circular:['6','1','9'].map(mk),stack:['4','9'].map(mk),queue:['A','B','C'].map(mk)};
+const N={singly:'singly linked list',doubly:'doubly linked list',circular:'circular linked list',stack:'stack',queue:'queue'};
+const TAB={singly:'Singly linked',doubly:'Doubly linked',circular:'Circular linked',stack:'Stack',queue:'Queue'};
+const isList=m=>m==='singly'||m==='doubly'||m==='circular';
+const CAP=m=>isList(m)?7:8;
+const HOW={singly:'Each node stores a value and the address of the next node. You can only move forward, starting from the head.',doubly:'Each node also stores the address of the previous node. You can walk both ways, and a tail pointer makes tail operations O(1).',circular:'The last node points back to the head instead of null, so the list is a loop. This demo keeps only a head pointer, so reaching the last node takes a walk.',stack:'Plates go on and come off the top only. Last in, first out. The spring shows the load: the dispenser holds 8 plates.',queue:'Tickets are taken at the back and served from the front. First in, first out. The counter has room for 8 tickets.'};
+const lc=(a,b,c,d,e)=>({'Add head':a,'Add tail':b,'Remove head':c,'Remove tail':d,'Search':e});
+const C={singly:lc('O(1)','O(n)','O(1)','O(n)','O(n)'),doubly:lc('O(1)','O(1)','O(1)','O(1)','O(n)'),circular:lc('O(n)','O(n)','O(n)','O(n)','O(n)'),stack:{'Push':'O(1)','Pop':'O(1)','Peek':'O(1)'},queue:{'Enqueue':'O(1)','Dequeue':'O(1)','Peek':'O(1)'}};
+const srch='node = head\nwhile node:\n  if node.value == x: return node\n  node = node.next';
+const K={singly:lc('node.next = head\nhead = node','walk to the last node\nlast.next = node','head = head.next','walk to the second-last node\nprev.next = null',srch),
+doubly:lc('node.next = head\nhead.prev = node\nhead = node','node.prev = tail\ntail.next = node\ntail = node','head = head.next\nhead.prev = null','tail = tail.prev\ntail.next = null',srch),
+circular:lc('walk to the last node\nnode.next = head\nlast.next = node\nhead = node','walk to the last node\nnode.next = head\nlast.next = node','walk to the last node\nhead = head.next\nlast.next = head','walk to the second-last node\nprev.next = head','node = head\ndo:\n  if node.value == x: return node\n  node = node.next\nwhile node != head'),
+stack:{'Push':'plate.below = top\ntop = plate','Pop':'x = top.value\ntop = top.below','Peek':'return top.value  // nothing moves'},
+queue:{'Enqueue':'rear.next = ticket\nrear = ticket','Dequeue':'x = front.value\nfront = front.next','Peek':'return front.value  // nothing moves'}};
+let mode='singly',hl=-1,fresh=-1,leaving=-1,busy=false,last='';
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='status'+(bad?' bad':'')};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const D=()=>S[mode];
+function read(){const v=$('val').value.trim();if(!v){say('Type a value first.',1);$('val').focus();return null}$('val').value='';$('val').focus();return v}
+function add(front,name){const d=D();if(d.length>=CAP(mode)){say((mode==='stack'?'Stack overflow':'No room')+': the demo '+N[mode]+' holds '+CAP(mode)+' items.',1);return}
+  const v=read();if(v===null)return;const o=mk(v);front?d.unshift(o):d.push(o);fresh=front?0:d.length-1;hl=-1;last=name;say(name+': '+v+' added at address '+o.a+'.')}
+async function drop(name,atFront){const d=D();if(!d.length){say((mode==='stack'?'Stack underflow':'Nothing to remove')+': the '+N[mode]+' is empty.',1);return}
+  const i=atFront?0:d.length-1;leaving=i;last=name;render();await wait(420);const o=d.splice(i,1)[0];used.delete(o.a);leaving=-1;hl=-1;say(name+': '+o.v+' removed.')}
+function peek(i,name,label){const d=D();if(!d.length){say('Nothing to peek at: it is empty.',1);return}hl=i<0?d.length-1:i;last=name;say(label+' is '+d[hl].v+'. Nothing was removed.')}
+async function search(){const x=$('val').value.trim(),d=D();if(!x){say('Type the value to look for.',1);return}last='Search';let f=-1;
+  for(let i=0;i<d.length;i++){hl=i;say('Following pointer... checking node '+(i+1)+' of '+d.length+'.');render();await wait(520);if(d[i].v===x){f=i;break}}
+  if(f<0){hl=-1;say(x+' is not in the list. '+(mode==='circular'?'Went all the way around and reached the head again.':'All '+d.length+' nodes checked.'),1)}else say('Found '+x+' at position '+f+' after '+(f+1)+' step(s).')}
+const LA=[['Add head',()=>add(1,'Add head')],['Add tail',()=>add(0,'Add tail')],['Remove head',()=>drop('Remove head',1)],['Remove tail',()=>drop('Remove tail',0)],['Search',search]];
+const ACT={singly:LA,doubly:LA,circular:LA,
+ stack:[['Push',()=>add(0,'Push')],['Pop',()=>drop('Pop',0)],['Peek',()=>peek(-1,'Peek','The top')]],
+ queue:[['Enqueue',()=>add(0,'Enqueue')],['Dequeue',()=>drop('Dequeue',1)],['Peek',()=>peek(0,'Peek','The front')]]};
+const cl=(i)=>(i===hl?' hit':'')+(i===fresh?' in':'')+(i===leaving?' out':'');
+const link2=(l,r)=>`<div class="ptr2">${r?'<i class="r"></i>':'<i class="x"></i>'}${l?'<i class="l"></i>':'<i class="x"></i>'}</div>`;
+function node(o,i,n,d){
+  const nx=i<n-1?d[i+1].a:(mode==='circular'?d[0].a:'null'),pv=i>0?d[i-1].a:'null';
+  return `<div class="node${cl(i)}">${i===0?'<span class="flag">head</span>':''}${i===n-1&&n>1?'<span class="flag t">tail</span>':''}<b>${esc(o.v)}</b><small>at ${o.a}</small>${mode==='doubly'?`<small>prev ${pv}</small>`:''}<small>next ${nx}</small></div>`}
+function render(){
+  const d=D(),n=d.length;let h='';
+  if(isList(mode)){
+    const nodes=d.map((o,i)=>node(o,i,n,d));
+    if(!n)h='<span class="empty">The list is empty. Head is null.</span>';
+    else if(mode==='singly')h=nodes.map(x=>x+'<div class="ptr"></div>').join('')+'<div class="nul">null</div>';
+    else if(mode==='doubly')h='<div class="nul">null</div>'+link2(1,0)+nodes.join(link2(1,1))+link2(0,1)+'<div class="nul">null</div>';
+    else h=`<div class="loopwrap"><div class="inner">${nodes.join('<div class="ptr"></div>')}</div><div class="loop${n===1?' self':''}"></div><span class="loopl">last.next = head</span></div>`;
+  }else if(mode==='stack'){
+    const plates=d.map((o,i)=>`<div class="plate${cl(i)}">${esc(o.v)}${i===n-1?'<span class="flag">top</span>':''}</div>`).reverse().join('');
+    h=`<div class="well">${plates}<div class="spring"></div></div>`;
+  }else{
+    h=`<div class="window"><small>now serving</small><b>${n?esc(d[0].v):'-'}</b></div>`+(n?d.map((o,i)=>`<div class="ticket${cl(i)}">${i===0&&n>1?'<span class="flag">front</span>':''}${i===n-1?'<span class="flag">'+(n===1?'front / rear':'rear')+'</span>':''}<b>${esc(o.v)}</b><small>${o.a}</small></div>`).join(''):'<span class="empty">Nobody is waiting.</span>');
+  }
+  $('stage').className='stage k-'+mode;
+  $('stage').innerHTML=`<div class="row">${h}</div>`;fresh=-1;
+  $('how').textContent=HOW[mode]+' Items: '+n+'.';
+  $('code').innerHTML='<h2>What just ran</h2>'+esc((K[mode]||{})[last]||'Press a button to see the pseudocode.');
+  $('cost').innerHTML='<h2>Time cost</h2>'+Object.entries(C[mode]).map(([k,v])=>`<div class="${k===last?'on':''}"><span>${k}</span><span>${v}</span></div>`).join('');
+}
+function build(){
+  $('tabs').innerHTML=Object.keys(N).map(k=>`<button role="tab" aria-selected="${k===mode}" data-m="${k}">${TAB[k]}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(busy)return;mode=b.dataset.m;hl=-1;last='';say('Switched to the '+N[mode]+'.');build();render()});
+  $('controls').innerHTML='<input id="val" type="text" maxlength="5" placeholder="value" aria-label="Value">'+ACT[mode].map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('')+'<button class="clear" id="clr">Clear all</button>';
+  const run=async i=>{if(busy)return;busy=true;document.querySelectorAll('#controls button').forEach(b=>b.disabled=true);await ACT[mode][i][1]();render();document.querySelectorAll('#controls button').forEach(b=>b.disabled=false);busy=false;};
+  $('controls').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>run(+b.dataset.i));
+  $('clr').onclick=()=>{if(busy)return;S[mode]=[];hl=-1;last='';say('Cleared.');render()};
+  $('val').onkeydown=e=>{if(e.key==='Enter')run(0)};
+}
+build();render();
+</script>
+</body>
+</html>
